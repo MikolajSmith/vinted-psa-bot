@@ -26,6 +26,10 @@ USER_AGENT = (
 )
 
 
+class VintedBlockedError(Exception):
+    """Vinted (Cloudflare) odrzuca zapytania bota kodem 401/403 - stan trwaly, nie przejsciowy."""
+
+
 class VintedClient:
     def __init__(self, search_url: str):
         parsed = urlparse(search_url)
@@ -47,6 +51,8 @@ class VintedClient:
         if self._warmed_up:
             return
         resp = self.session.get(self.domain + "/", timeout=15)
+        if resp.status_code in (401, 403):
+            raise VintedBlockedError(f"Vinted zwrocil {resp.status_code} na {self.domain}/")
         resp.raise_for_status()
         self._warmed_up = True
 
@@ -71,6 +77,8 @@ class VintedClient:
                     self._warmed_up = False
                     self._warm_up()
                     resp = self.session.get(url, timeout=20)
+                    if resp.status_code in (401, 403):
+                        raise VintedBlockedError(f"Vinted zwrocil {resp.status_code} na {url}")
                 resp.raise_for_status()
                 return resp.text
             except requests.RequestException as exc:

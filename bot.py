@@ -8,7 +8,7 @@ import matcher
 import state
 from notifier import send_deal_alert
 from price_client import PriceClient
-from vinted_client import VintedClient
+from vinted_client import VintedBlockedError, VintedClient
 
 logging.basicConfig(
     level=logging.INFO,
@@ -160,7 +160,13 @@ def run():
 
     for search_url in config.VINTED_SEARCH_URLS:
         vinted = VintedClient(search_url)
-        listings = vinted.fetch_newest_listings(config.MAX_LISTINGS_PER_RUN)
+        try:
+            listings = vinted.fetch_newest_listings(config.MAX_LISTINGS_PER_RUN)
+        except VintedBlockedError as exc:
+            # Cloudflare przed Vinted blokuje bota (od 2026-12-18) - konczymy przebieg bez bledu,
+            # zeby GitHub Actions nie oznaczal go jako failed i nie wysylal maili co 15 min.
+            log.warning("Vinted blokuje bota, pomijam ten przebieg: %s", exc)
+            break
         log.info("Pobrano %d ofert z Vinted (%s)", len(listings), search_url)
         series_label = _series_label_from_url(search_url)
 
