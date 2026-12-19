@@ -8,6 +8,7 @@ import matcher
 import state
 from notifier import send_deal_alert
 from price_client import PriceClient
+from ebay_client import EbayAuth, EbayClient
 from vinted_client import VintedBlockedError, VintedClient
 
 logging.basicConfig(
@@ -115,6 +116,7 @@ def _process_listing(listing, vinted, price_client, counters, series_label):
 
     deal = {
         "listing_id": listing["id"],
+        "source": "eBay" if listing["id"].startswith("ebay:") else "Vinted",
         "title": listing["title"],
         "vintage_tag": vintage_tag,
         "url": listing["url"],
@@ -158,27 +160,40 @@ def run():
     price_client = PriceClient(config.POKEMONPRICETRACKER_API_KEY)
     counters = {"new_ids": [], "deals_found": 0, "description_fetches_left": config.MAX_DESCRIPTION_FETCHES_PER_RUN}
 
+    sources = []  # (klient, etykieta do logu, tekst do wykrycia serii)
     for search_url in config.VINTED_SEARCH_URLS:
-        vinted = VintedClient(search_url)
+        sources.append((VintedClient(search_url), search_url, search_url))
+    if config.EBAY_CLIENT_ID and config.EBAY_CLIENT_SECRET:
+        ebay_auth = EbayAuth(config.EBAY_CLIENT_ID, config.EBAY_CLIENT_SECRET)
+        for query in config.EBAY_SEARCH_QUERIES:
+            client = EbayClient(ebay_auth, query, config.EBAY_MARKETPLACE, config.EBAY_DELIVERY_COUNTRY)
+            sources.append((client, client.label, query))
+    else:
+        log.info("Brak EBAY_CLIENT_ID/EBAY_CLIENT_SECRET - pomijam eBay")
+
+    vinted_blocked = False
+    for client, source_label, series_text in sources:
+        if isinstance(client, VintedClient) and vinted_blocked:
+            continue
         try:
-            listings = vinted.fetch_newest_listings(config.MAX_LISTINGS_PER_RUN)
+            listings = client.fetch_newest_listings(config.MAX_LISTINGS_PER_RUN)
         except VintedBlockedError as exc:
-            # Cloudflare przed Vinted blokuje bota (od 2026-12-18) - konczymy przebieg bez bledu,
-            # zeby GitHub Actions nie oznaczal go jako failed i nie wysylal maili co 15 min.
-            log.warning("Vinted blokuje bota, pomijam ten przebieg: %s", exc)
-            break
-        log.info("Pobrano %d ofert z Vinted (%s)", len(listings), search_url)
-        series_label = _series_label_from_url(search_url)
+            # Cloudflare przed Vinted blokuje bota (od 2026-12-18) - pomijamy Vinted w tym przebiegu
+            # bez bledu, zeby GitHub Actions nie wysylal maili co 15 min. eBay dziala dalej.
+            log.warning("Vinted blokuje bota, pomijam Vinted w tym przebiegu: %s", exc)
+            vinted_blocked = True
+            continue
+        log.info("Pobrano %d ofert (%s)", len(listings), source_label)
+        series_label = _series_label_from_url(series_text)
 
         for listing in listings:
             if listing["id"] in seen_ids_set:
                 # feed jest posortowany od najnowszych - dalsze pozycje sa starsze i tez juz sprawdzone
                 log.info("Trafiono na juz sprawdzona oferte %s, przerywam to wyszukiwanie", listing["id"])
                 break
-            _process_listing(listing, vinted, price_client, counters, series_label)
+            _process_listing(listing, client, price_client, counters, series_label)
             # kazda przetworzona oferta jest od razu oznaczana jako "seen" (blokuje ponowne
-            # wysylanie w drugim wyszukiwaniu w tym samym przebiegu) - cena jest tylko
-            # dodatkiem, wiec nie ma juz powodu odkladac ofert "na potem" z powodu limitu API
+            # wysylanie w drugim wyszukiwaniu w tym samym przebiegu)
             seen_ids_set.add(listing["id"])
 
     seen_ids.extend(counters["new_ids"])

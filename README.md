@@ -26,6 +26,24 @@ sztuk na przebieg — dodatkowe zapytanie do Vinted per ogłoszenie) i sprawdza 
 odrzuca przypadki typu *"condition is estimated as PSA 7"* — to subiektywna ocena sprzedającego
 dla niegradowanej karty, nie prawdziwy certyfikat, więc nie jest traktowane jako grading.
 
+## eBay (od 2026-12)
+
+Od 2026-12-18 Cloudflare przed Vinted blokuje bota (403). Bot pomija wtedy Vinted bez bledu
+i sprawdza oferty z eBay przez **oficjalne Browse API** (tylko "Kup teraz", tylko z wysylka do PL,
+kategoria CCG Individual Cards, sortowane od najnowszych). Dopasowanie gradingu i wycena dzialaja
+tak samo jak dla Vinted, a id ofert maja prefiks `ebay:` we wspolnym `state.json`.
+
+Konfiguracja:
+
+1. Zaloz konto na https://developer.ebay.com, utworz aplikacje i wygeneruj keyset **Production**.
+2. Dodaj w repo (Settings -> Secrets and variables -> Actions) sekrety `EBAY_CLIENT_ID` (App ID)
+   i `EBAY_CLIENT_SECRET` (Cert ID). Bez nich bot po prostu pomija eBay.
+3. Opcjonalnie: `EBAY_MARKETPLACE` (domyslnie `EBAY_US`; `EBAY_DE` = blizej i bez cla),
+   `EBAY_DELIVERY_COUNTRY` (domyslnie `PL`), `EBAY_SEARCH_QUERIES` (lista po przecinku).
+
+Limit eBay Browse API to 5000 zapytan/dzien - przy 8 wyszukiwaniach co 15 min bot zuzywa ok. 770.
+Waskim gardlem pozostaje limit pokemonpricetracker.com (patrz nizej).
+
 ## Setup
 
 ```bash

@@ -28,6 +28,8 @@ jobs:
         env:
           POKEMONPRICETRACKER_API_KEY: ${{ secrets.POKEMONPRICETRACKER_API_KEY }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
+          EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
           MIN_DISCOUNT_PERCENT: "-2"
           MAX_DISCOUNT_PERCENT: "40"
           MIN_SALES_SAMPLE: "1"

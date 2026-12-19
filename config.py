@@ -30,6 +30,21 @@ VINTED_SEARCH_URLS = [
     for url in os.environ.get("VINTED_SEARCH_URLS", _DEFAULT_SEARCH_URLS).split(",")
     if url.strip()
 ]
+# eBay - oficjalne Browse API (klucze z developer.ebay.com, keyset "Production").
+# Bez kluczy bot po prostu pomija eBay.
+EBAY_CLIENT_ID = os.environ.get("EBAY_CLIENT_ID", "").strip()
+EBAY_CLIENT_SECRET = os.environ.get("EBAY_CLIENT_SECRET", "").strip()
+# EBAY_US = ebay.com (najwiecej gradowanych kart), EBAY_DE = ebay.de (blizej, bez cla z UE), EBAY_GB itd.
+EBAY_MARKETPLACE = os.environ.get("EBAY_MARKETPLACE", "EBAY_US").strip()
+# tylko oferty z wysylka do tego kraju (pusty = bez filtra)
+EBAY_DELIVERY_COUNTRY = os.environ.get("EBAY_DELIVERY_COUNTRY", "PL").strip()
+_DEFAULT_EBAY_QUERIES = (
+    "pokemon jungle,pokemon 1st edition,pokemon neo,pokemon fossil,"
+    "pokemon skyridge,pokemon aquapolis,pokemon gold star,pokemon banned"
+)
+EBAY_SEARCH_QUERIES = [
+    q.strip() for q in os.environ.get("EBAY_SEARCH_QUERIES", _DEFAULT_EBAY_QUERIES).split(",") if q.strip()
+]
 POKEMONPRICETRACKER_API_KEY = _require("POKEMONPRICETRACKER_API_KEY")
 DISCORD_WEBHOOK_URL = _require("DISCORD_WEBHOOK_URL")
 # Zakres rabatu wzgledem ceny referencyjnej: dodatnie wartosci = tansze, ujemne = drozsze.

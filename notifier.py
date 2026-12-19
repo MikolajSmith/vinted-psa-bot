@@ -34,8 +34,9 @@ def send_deal_alert(webhook_url: str, deal: dict):
     confidence_note = (
         "\n⚠️ **Niepewne dopasowanie karty — zweryfikuj ręcznie**" if deal["confident"] is False else ""
     )
-    vinted_price_line = f"Cena Vinted: **{deal['listing_price']:.2f} {deal['listing_currency']}**"
-    if deal.get("listing_price_usd") is not None:
+    source = deal.get("source", "Vinted")
+    vinted_price_line = f"Cena {source}: **{deal['listing_price']:.2f} {deal['listing_currency']}**"
+    if deal.get("listing_price_usd") is not None and deal["listing_currency"] != "USD":
         vinted_price_line += f" (~{deal['listing_price_usd']:.2f} USD)"
 
     description = (
@@ -55,7 +56,7 @@ def send_deal_alert(webhook_url: str, deal: dict):
     else:
         color = COLOR_NO_PRICE
 
-    base_title = "🔥 Okazja + karta z gradingiem na Vinted" if deal.get("is_good_deal") else "🎴 Nowa karta z gradingiem na Vinted"
+    base_title = f"🔥 Okazja + karta z gradingiem na {source}" if deal.get("is_good_deal") else f"🎴 Nowa karta z gradingiem na {source}"
     title = f"[{deal['vintage_tag']}] {base_title}" if deal.get("vintage_tag") else base_title
 
     payload = {
